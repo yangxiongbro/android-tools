@@ -19,6 +19,20 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // 可选：GitHub Actions 通过环境变量注入发布签名材料；
+    // 本地未设置这些环境变量时不会创建 release 签名配置，release 保持未签名（与原行为一致）。
+    val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_FILE")
+    signingConfigs {
+        if (!releaseKeystorePath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -31,6 +45,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 

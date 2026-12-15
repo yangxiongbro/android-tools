@@ -130,6 +130,25 @@ adb install -r app/build/outputs/apk/debug/android-tools-1.3.3-debug.apk
 >
 > `local.properties` 里的 `sdk.dir` 需要指向本机 Android SDK 路径（该文件不提交到版本库）。
 
+### GitHub Actions 自动构建
+
+推送代码、提交 PR 或手动触发时，`.github/workflows/android-build.yml` 会：
+
+- 用 JDK 17 + Android SDK 35（Build-Tools 35.0.1）构建 debug 与 release APK；
+- 把 APK 与 release 的 `mapping.txt` 作为 artifact 上传（在 Actions 页面下载，保留 30 天）；
+- 推送 `v*` 标签（如 `git tag v1.4.34 && git push origin v1.4.34`）时自动创建 / 更新 GitHub Release 并附加 APK。
+
+Release 默认未签名；如需自动签名，在仓库 Settings → Secrets and variables → Actions 添加：
+
+| Secret | 说明 |
+| --- | --- |
+| `RELEASE_KEYSTORE_BASE64` | 签名 keystore 的 Base64（`base64 -w0 release.jks`） |
+| `RELEASE_KEYSTORE_PASSWORD` | keystore 密码 |
+| `RELEASE_KEY_ALIAS` | 密钥别名 |
+| `RELEASE_KEY_PASSWORD` | 密钥密码 |
+
+配置后 `app/build.gradle.kts` 会自动启用 release 签名，产物文件名不再带 `-unsigned`。
+
 ---
 
 ## 使用
