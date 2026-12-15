@@ -73,7 +73,31 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace 2>&1 | tee gradle-build.log
+
+      - name: Report Gradle build failure
+        if: failure()
+        run: |
+          if [ ! -f gradle-build.log ]; then
+            echo "::error title=Gradle build failed::gradle-build.log was not captured"
+            exit 0
+          fi
+          {
+            echo "## Gradle build failed"
+            echo '```text'
+            tail -n 80 gradle-build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -nE '^> Task .*FAILED|^FAILURE:|What went wrong|^e: file|^error:|Execution failed|Caused by:|Could not|OutOfMemoryError' gradle-build.log \
+            | tail -n 10 \
+            | while IFS= read -r line; do
+                line=${line//'%'/'%25'}
+                line=${line//$'\r'/'%0D'}
+                echo "::error title=Gradle build failed::$line"
+              done
+          exit 0
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
